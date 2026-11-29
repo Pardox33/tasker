@@ -1,0 +1,117 @@
+### Scénario de test pour l'éditeur HTTP d'IntelliJ (ou Postman).
+### Lance les requêtes dans l'ordre, de haut en bas. Le token et les id sont gardés automatiquement.
+
+### 1. Créer un compte (renvoie le token)
+POST http://localhost:8080/api/auth/register
+Content-Type: application/json
+
+{ "name": "Nadia", "email": "nadia@test.com", "password": "secret123" }
+
+> {% client.global.set("token", response.body.token); %}
+
+### 2. Se connecter
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{ "email": "nadia@test.com", "password": "secret123" }
+
+> {% client.global.set("token", response.body.token); %}
+
+### 3. Mon profil
+GET http://localhost:8080/api/users/me
+Authorization: Bearer {{token}}
+
+### 4. Créer un tableau
+POST http://localhost:8080/api/boards
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Projet intégration" }
+
+> {% client.global.set("boardId", response.body.id); %}
+
+### 5. Ajouter des colonnes
+POST http://localhost:8080/api/boards/{{boardId}}/columns
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "title": "To do" }
+
+> {% client.global.set("todoId", response.body.id); %}
+
+###
+POST http://localhost:8080/api/boards/{{boardId}}/columns
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "title": "Done" }
+
+> {% client.global.set("doneId", response.body.id); %}
+
+### 6. Créer une étiquette
+POST http://localhost:8080/api/labels
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Urgent", "color": "#e03131" }
+
+> {% client.global.set("labelId", response.body.id); %}
+
+### 7. Créer une tâche (étiquette + sous-tâches + deadline)
+POST http://localhost:8080/api/columns/{{todoId}}/tasks
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Réviser le chapitre SOA",
+  "description": "Chapitres 1 à 3",
+  "priority": "High",
+  "deadline": "2026-12-01",
+  "labelIds": [{{labelId}}],
+  "subtasks": [
+    { "text": "Lire le cours", "done": true },
+    { "text": "Faire les exercices", "done": false }
+  ]
+}
+
+> {% client.global.set("taskId", response.body.id); %}
+
+### 8. Ajouter un commentaire
+POST http://localhost:8080/api/tasks/{{taskId}}/comments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "text": "Commencer par le chapitre 2" }
+
+### 9. Déplacer la tâche dans « Done » (position 0)
+PUT http://localhost:8080/api/tasks/{{taskId}}/move
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "columnId": {{doneId}}, "position": 0 }
+
+### 10. Voir le tableau complet (colonnes + tâches)
+GET http://localhost:8080/api/boards/{{boardId}}
+Authorization: Bearer {{token}}
+
+### 11. Inverser l'ordre des colonnes
+PUT http://localhost:8080/api/boards/{{boardId}}/columns/order
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "columnIds": [{{doneId}}, {{todoId}}] }
+
+### 12. Tableau de bord (tous les tableaux)
+GET http://localhost:8080/api/dashboard
+Authorization: Bearer {{token}}
+
+### 13. Liste des tableaux
+GET http://localhost:8080/api/boards
+Authorization: Bearer {{token}}
+
+### 14. Sans token : doit renvoyer 401
+GET http://localhost:8080/api/boards
+
+### 15. Vider le tableau (supprime toutes les colonnes)
+DELETE http://localhost:8080/api/boards/{{boardId}}/columns
+Authorization: Bearer {{token}}

@@ -1,0 +1,4 @@
+# shell scripts must keep Unix line endings (otherwise they fail in WSL / Docker)
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.yml text eol=lf

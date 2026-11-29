@@ -1,0 +1,16 @@
+# secrets and local state
+.env
+.deploy/
+
+# build and test output
+node_modules/
+dist/
+target/
+reports/
+data/
+
+# editors and OS
+.idea/
+.vscode/
+*.iml
+.DS_Store

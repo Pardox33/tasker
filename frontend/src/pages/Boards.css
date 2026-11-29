@@ -1,0 +1,103 @@
+.boards-page {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 40px 24px;
+}
+
+.boards-page h1 {
+    margin: 0 0 20px;
+}
+
+.new-board-form {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 28px;
+}
+
+.new-board-form input {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font: inherit;
+}
+
+.new-board-form .auth-btn {
+    width: auto;
+    white-space: nowrap;
+}
+
+.boards-empty {
+    color: var(--muted);
+}
+
+.boards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 16px;
+}
+
+.board-card {
+    padding: 18px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+}
+
+.board-card-name {
+    display: block;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--text);
+    text-decoration: none;
+    word-break: break-word;
+}
+
+.board-card-name:hover {
+    color: var(--primary);
+}
+
+.board-card-input {
+    width: 100%;
+    padding: 6px 8px;
+    border: 2px solid var(--primary);
+    border-radius: 6px;
+    outline: none;
+    font: inherit;
+    font-weight: 700;
+}
+
+.board-card-meta {
+    margin: 6px 0 14px;
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+.board-card-actions {
+    display: flex;
+    gap: 14px;
+    font-size: 0.9rem;
+}
+
+.board-card-actions a,
+.board-card-actions button {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--primary);
+    font: inherit;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.board-card-actions .danger {
+    margin-left: auto;
+    color: var(--danger);
+}
+
+@media (max-width: 520px) {
+    .new-board-form {
+        flex-direction: column;
+    }
+}

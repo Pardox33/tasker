@@ -1,0 +1,16 @@
+.profile-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    width: 100%;
+    max-width: 400px;
+}
+
+.profile-wrap .auth-card {
+    max-width: none;
+}
+
+.profile-wrap h2 {
+    margin: 0 0 20px;
+    font-size: 1.3rem;
+}
