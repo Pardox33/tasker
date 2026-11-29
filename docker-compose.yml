@@ -1,0 +1,60 @@
+# Tasker : front (nginx) + API (Spring Boot) + base de donnees (PostgreSQL)
+#
+#   ./scripts/start.sh         -> builds and starts everything
+#   ./scripts/deploy.sh v1.0.0 -> starts a PUBLISHED version (images pulled, never rebuilt)
+
+name: tasker
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-tasker}
+      POSTGRES_USER: ${POSTGRES_USER:-tasker}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the .env file}
+    volumes:
+      - pgdata:/var/lib/postgresql/data # the data survives restarts and new versions
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    # no "ports:" on purpose: the database is NOT reachable from outside Docker
+
+  backend:
+    image: ${REGISTRY:-local}/tasker-backend:${VERSION:-dev}
+    build:
+      context: ./backend
+      args:
+        APP_VERSION: ${VERSION:-dev}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy # starts only when PostgreSQL answers
+    environment:
+      # the API reaches the database by the NAME of the service ("db"), not by localhost
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-tasker}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-tasker}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
+      APP_JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the .env file}
+      # the browser opens the application on this address (safety net for the CORS check of the API)
+      APP_CORS_ALLOWED_ORIGINS: http://localhost:${FRONT_PORT:-8081},http://127.0.0.1:${FRONT_PORT:-8081}
+      # no "ports:" : only the front (nginx) talks to the API
+
+  frontend:
+    image: ${REGISTRY:-local}/tasker-frontend:${VERSION:-dev}
+    build:
+      context: ./frontend
+      args:
+        APP_VERSION: ${VERSION:-dev}
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy # starts only when the API is healthy
+    ports:
+      - "${FRONT_PORT:-8081}:8080" # the only published port
+
+volumes:
+  pgdata:
