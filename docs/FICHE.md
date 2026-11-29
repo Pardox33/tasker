@@ -1,6 +1,6 @@
 # Fiche : projet de fin de module DevOps (Tasker)
 
-**Étudiante :** _à compléter_  **Dépôt :** _https://github.com/<utilisateur>/tasker_
+**Étudiante :** Nadia Limam **Dépôt :** _https://github.com/Pardox33/tasker_
 
 ## 1. Architecture
 
@@ -17,17 +17,17 @@ navigateur ► frontend (nginx :8081, seul port publié) ► backend (Spring Boo
 
 ## 2. Version mise en service
 
-| | |
-|---|---|
-| Version en service | `v1.1.0` _(à adapter)_ |
-| Images | `ghcr.io/<utilisateur>/tasker-backend:v1.1.0` et `tasker-frontend:v1.1.0` |
-| Version précédente | `v1.0.0` |
-| Contrôle | `curl http://localhost:8081/health` renvoie `{"status":"UP","version":"v1.1.0"}` |
+|                    |                                                                                       |
+| ------------------ | ------------------------------------------------------------------------------------- |
+| Version en service | `v1.0.0`                                                                              |
+| Images             | `ghcr.io/pardox33/tasker-backend:v1.0.0` et `ghcr.io/pardox33/tasker-frontend:v1.0.0` |
+| Version précédente | `v1.1.0`                                                                              |
+| Contrôle           | `curl http://localhost:8081/health` renvoie `{"status":"UP","version":"v1.0.0"}`      |
 
 ## 3. Déroulé du retour arrière
 
 1. Constat : la version `v1.1.0` est en service (`curl .../health` montre `v1.1.0`).
-2. `./scripts/rollback.sh` : lit la version précédente (`.deploy/previous` = `v1.0.0`).
+2. `./scripts/rollback.sh` : lit la version précédente enregistrée avant le rollback (`v1.0.0`).
 3. Le script télécharge les images `v1.0.0` **déjà publiées** (`docker compose pull`), relance les conteneurs avec `up -d --no-build`.
    Rien n'est reconstruit ; le volume `pgdata` est conservé, les données restent.
 4. Contrôle automatique : `check.sh --health ... --expect-version v1.0.0` attend `status UP` et la version `v1.0.0`.
@@ -35,8 +35,8 @@ navigateur ► frontend (nginx :8081, seul port publié) ► backend (Spring Boo
 
 ## 4. Adresses des exécutions du pipeline
 
-| | Adresse |
-|---|---|
-| Pipeline réussi (merge request verte) | _https://github.com/<utilisateur>/tasker/actions/runs/..._ |
-| Pipeline en échec (merge request rouge) | _https://github.com/<utilisateur>/tasker/actions/runs/..._ |
-| Publication et mise en service d'une version | _https://github.com/<utilisateur>/tasker/actions/runs/..._ |
+| Exécution                                    | Adresse                                                     |
+| -------------------------------------------- | ----------------------------------------------------------- |
+| Pipeline réussi (merge request verte)        | https://github.com/Pardox33/tasker/actions/runs/46300268495 |
+| Pipeline en échec (merge request rouge)      | https://github.com/Pardox33/tasker/actions/runs/46314551425 |
+| Publication et mise en service d'une version | https://github.com/Pardox33/tasker/actions/runs/46314672901 |
