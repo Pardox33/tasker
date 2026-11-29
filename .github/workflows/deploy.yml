@@ -1,0 +1,55 @@
+name: Deploy
+
+# Puts an already PUBLISHED version in service in the "test" environment: the images are pulled, never rebuilt.
+# Manual use (also the way to go back to a previous version): Actions > Deploy > Run workflow > version v1.0.0
+on:
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to put in service (for example v1.0.0)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Configuration of the test environment
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          {
+            echo "REGISTRY=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
+            echo "VERSION=${VERSION}"
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)"
+            echo "JWT_SECRET=$(openssl rand -hex 32)"
+            echo "FRONT_PORT=8081"
+          } > .env
+      - name: Put the version in service (pull, no build) and check its health
+        env:
+          VERSION: ${{ inputs.version }}
+        run: bash ./scripts/deploy.sh "$VERSION"
+      - name: Show what is running
+        if: always()
+        run: |
+          docker compose ps
+          curl -s http://localhost:8081/health || true
+      - name: Logs (only if something failed)
+        if: failure()
+        run: docker compose logs --no-color --tail=100
