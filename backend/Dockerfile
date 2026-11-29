@@ -3,27 +3,23 @@
 # ---------- Stage 1: build the jar with Maven (tests are run earlier by the CI) ----------
 FROM maven:3.9-eclipse-temurin-17 AS build
 WORKDIR /build
+
+# Step 1: download the dependencies in their own layer (cached). Maven Central sometimes
+# answers "429 Too Many Requests" to CI servers: the download is tried again after a pause.
 COPY pom.xml .
+RUN for i in 1 2 3 4; do \
+      mvn -B -ntp dependency:go-offline && exit 0; \
+      echo "Maven download failed (attempt $i/4), new try in $((i * 20)) seconds"; \
+      sleep $((i * 20)); \
+    done; \
+    echo "Dependencies not fully downloaded: the next step will try again"; \
+    exit 0
+
+# Step 2: compile and package. No "-q": a Maven error must be visible in the log.
 COPY src ./src
-RUN --mount=type=cache,target=/root/.m2 mvn -B -q -DskipTests package
-
-# ---------- Stage 2: small runtime image, without Maven or the sources ----------
-FROM eclipse-temurin:17-jre-alpine
-
-# Version shown by GET /health (the CI sets it with --build-arg APP_VERSION=v1.0.0)
-ARG APP_VERSION=dev
-ENV APP_VERSION=${APP_VERSION}
-LABEL org.opencontainers.image.title="tasker-backend" \
-      org.opencontainers.image.version="${APP_VERSION}"
-
-# the application does NOT run as root
-RUN addgroup -S app && adduser -S app -G app
-WORKDIR /app
-COPY --from=build /build/target/*.jar /app/app.jar
-USER app
-
-EXPOSE 8080
-HEALTHCHECK --interval=15s --timeout=3s --start-period=40s --retries=5 \
-  CMD wget -qO- http://localhost:8080/health || exit 1
-
-ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+RUN for i in 1 2 3; do \
+      mvn -B -ntp -DskipTests package && exit 0; \
+      echo "Maven build failed (attempt $i/3), new try in $((i * 20)) seconds"; \
+      sleep $((i * 20)); \
+    done; \
+    exit 1
